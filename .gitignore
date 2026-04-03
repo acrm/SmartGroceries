@@ -12,6 +12,9 @@ dist
 dist-ssr
 *.local
 .env
+tmp/*
+!tmp/.gitkeep
+*.backup
 
 # Editor directories and files
 .vscode/*

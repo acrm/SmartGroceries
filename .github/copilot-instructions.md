@@ -15,6 +15,8 @@
 - Ensure `build-notes.md` gets appended on each bump.
 - Standard sequence: change files -> (optional stage subset) -> bump version (auto-commit) -> verify.
 - After any source change, review and update domain docs if impacted.
+- Create temporary files only in `tmp/` and remove them after commit.
+- Do not leave temporary patch/debug/rewrite files tracked in the repository.
 
 ## Key Documentation
 - `README.md` — project overview

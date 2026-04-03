@@ -21,3 +21,4 @@
 - 2026w14-4.7 — Fix Node.js script failure causing lists to not update, apply unified single-list layout, continuous budget panel, unified delete button and inline prices
 - 2026w14-4.8 — Completed layout and alert cleanup
 - 2026w14-4.9 — Enable PWA offline install mode
+- 2026w14-4.10 — Compact bootstrap prompt with PWA Clean DDD and tmp policy
