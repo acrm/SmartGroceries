@@ -147,6 +147,11 @@ Create/update concise docs:
 - `docs/GAME_LOGIC.md`: functional behavior/rules.
 - `docs/TODO.md`: roadmap.
 - `docs/ARCHITECTURE.md`: Clean/DDD boundaries and module map.
+- `docs/AGENT_BOOTSTRAP_PROMPT.md`: exact verbatim copy of the original bootstrap prompt used to create the project.
+
+Rules for the prompt copy:
+- Keep the file text-identical to the source prompt (no paraphrasing, trimming, or formatting cleanup).
+- If the prompt is updated and reused to regenerate or re-bootstrap the project, replace this file with the new exact copy.
 
 ## 10) Deployment (Mandatory)
 
