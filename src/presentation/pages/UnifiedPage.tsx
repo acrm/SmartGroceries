@@ -190,13 +190,13 @@ export const UnifiedPage = () => {
     const fromToPick = toPickItems.some(i => i.productId === active.id);
     const fromPicked = pickedItems.some(i => i.productId === active.id);
 
-    const toPrep = over.id === 'drop-preparation' || toPickItems.some(i => i.productId === over.id);
-    const toAssortment = over.id === 'drop-catalog' || assortment.some(p => p.id === over.id);
-    const toPicked = over.id === 'drop-store' || pickedItems.some(i => i.productId === over.id);
-    const toUnpicked = over.id === 'drop-preparation' || toPickItems.some(i => i.productId === over.id);
+    const toPrep = over.id === 'preparation' || toPickItems.some(i => i.productId === over.id);
+    const toAssortment = over.id === 'catalog' || assortment.some(p => p.id === over.id);
+    const toPicked = over.id === 'store' || pickedItems.some(i => i.productId === over.id);
+    const toUnpicked = over.id === 'preparation' || toPickItems.some(i => i.productId === over.id);
 
     if (fromAssortment && toPrep) {
-      store.moveItem(active.id, 'prepared', over.id !== 'drop-preparation' ? over.id : undefined);
+      store.moveItem(active.id, 'prepared', over.id !== 'preparation' ? over.id : undefined);
     } else if (fromToPick && toAssortment) {
       store.moveItem(active.id, 'assortment');
     } else if (fromToPick && toPicked) {
@@ -221,16 +221,16 @@ export const UnifiedPage = () => {
   };
 
   const catalogContent = (
-    <SortableContext items={store.products.map(p => p.id)} strategy={verticalListSortingStrategy}>
+    <SortableContext items={assortment.map(p => p.id)} strategy={verticalListSortingStrategy}>
       <DroppableZone id="catalog" style={{ minHeight: 20 }}>
-        {store.products.length === 0 ? (
+        {assortment.length === 0 ? (
           <div className="empty-state small">
             <PackageOpen size={28} />
             <p>Ассортимент пуст</p>
             <button className="btn btn-primary" onClick={handleAddProduct}>Добавить товар</button>
           </div>
         ) : (
-          store.products.map(product => (
+          assortment.map(product => (
             <SortableRow key={product.id} id={product.id}>
               {bulkMode && (
                 <input
