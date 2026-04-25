@@ -153,6 +153,10 @@ export const UnifiedPage = () => {
 
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 8 } }));
 
+  const handleAddProduct = () => {
+    store.addProduct({ name: '', targetQty: 1, unit: 'pieces', priceHistory: [] });
+  };
+
   // Derived
   const assortment = store.products.filter(p => !store.preparedItems.some(i => i.productId === p.id));
   const toPickItems = store.preparedItems.filter(i => !i.picked);
@@ -223,6 +227,7 @@ export const UnifiedPage = () => {
           <div className="empty-state small">
             <PackageOpen size={28} />
             <p>Ассортимент пуст</p>
+            <button className="btn btn-primary" onClick={handleAddProduct}>Добавить товар</button>
           </div>
         ) : (
           store.products.map(product => (
@@ -270,15 +275,6 @@ export const UnifiedPage = () => {
             </SortableRow>
           ))
         )}
-        <div style={{ padding: '12px 0 4px', display: 'flex', justifyContent: 'center' }}>
-          <button
-            className="btn-icon"
-            style={{ width: 40, height: 40, borderRadius: '50%', background: '#e2e8f0', color: '#475569' }}
-            onClick={() => store.addProduct({ name: '', targetQty: 1, unit: 'pieces', priceHistory: [] })}
-          >
-            <Plus size={24} />
-          </button>
-        </div>
       </DroppableZone>
     </SortableContext>
   );
@@ -413,6 +409,9 @@ export const UnifiedPage = () => {
         {/* ── Ассортимент ───────────────────────────────────────────────── */}
         <section id="catalog" className="unified-section">
           <SectionHeader title="Ассортимент">
+            <button className="btn-icon primary" onClick={handleAddProduct} title="Добавить товар">
+              <Plus size={20} />
+            </button>
             <button className="btn-icon" onClick={() => { setBulkMode(!bulkMode); setSelectedIds(new Set()); }}>
               <Trash2 size={20} />
             </button>
@@ -427,7 +426,9 @@ export const UnifiedPage = () => {
               </button>
             )}
           </SectionHeader>
-          {catalogContent}
+          <div className="section-body">
+            {catalogContent}
+          </div>
         </section>
 
         {/* ── К покупке ────────────────────────────────────────────────── */}
@@ -439,20 +440,24 @@ export const UnifiedPage = () => {
               </button>
             )}
           </SectionHeader>
-          {preparationContent}
+          <div className="section-body">
+            {preparationContent}
+          </div>
         </section>
 
         {/* ── В корзине ────────────────────────────────────────────────── */}
         <section id="store" className="unified-section">
           <SectionHeader title="В корзине" />
-          {storeContent}
-          {pickedItems.length > 0 && (
-            <div style={{ paddingTop: 12, display: 'flex', justifyContent: 'flex-end' }}>
-              <button className="btn btn-primary" onClick={() => store.completePurchases()}>
-                Завершить покупки
-              </button>
-            </div>
-          )}
+          <div className="section-body">
+            {storeContent}
+            {pickedItems.length > 0 && (
+              <div style={{ paddingTop: 12, display: 'flex', justifyContent: 'flex-end' }}>
+                <button className="btn btn-primary" onClick={() => store.completePurchases()}>
+                  Завершить покупки
+                </button>
+              </div>
+            )}
+          </div>
         </section>
 
         <DragOverlay>
@@ -476,7 +481,9 @@ export const UnifiedPage = () => {
             </button>
           )}
         </SectionHeader>
-        {historyContent}
+        <div className="section-body">
+          {historyContent}
+        </div>
       </section>
     </main>
   );
