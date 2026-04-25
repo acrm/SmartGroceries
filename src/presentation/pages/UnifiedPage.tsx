@@ -294,11 +294,41 @@ export const UnifiedPage = () => {
                       <option value="bottles">Бут</option>
                       <option value="packs">Уп</option>
                     </select>
-                    <InlinePriceDisplay
-                      value={product.priceHistory[product.priceHistory.length - 1] ?? 0}
-                      rangeText={formatPriceRange(product.priceHistory)}
-                      onChange={newVal => store.updateProduct(product.id, { priceHistory: [...product.priceHistory, newVal] })}
-                    />
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 4, minWidth: 100, borderLeft: '1px solid var(--color-border)', paddingLeft: 8 }}>
+                      <div style={{ fontSize: '0.75rem', color: 'var(--color-text-light)', marginBottom: 2 }}>История цен:</div>
+                      {product.priceHistory.map((price, idx) => (
+                        <div key={idx} style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                          <InlinePriceDisplay
+                            value={price}
+                            rangeText={price.toString()}
+                            onChange={newVal => {
+                              const newHist = [...product.priceHistory];
+                              newHist[idx] = newVal;
+                              store.updateProduct(product.id, { priceHistory: newHist });
+                            }}
+                          />
+                          <button
+                            className="btn-icon"
+                            style={{ padding: 2, height: 'auto', width: 'auto' }}
+                            onClick={() => {
+                              const newHist = product.priceHistory.filter((_, i) => i !== idx);
+                              store.updateProduct(product.id, { priceHistory: newHist });
+                            }}
+                            title="Удалить цену"
+                          >
+                            <Trash2 size={14} color="var(--color-danger)" />
+                          </button>
+                        </div>
+                      ))}
+                      <button
+                        className="btn-icon"
+                        style={{ padding: 2, height: 'auto', width: 'auto', alignSelf: 'flex-start', display: 'flex', alignItems: 'center', gap: 2 }}
+                        onClick={() => store.updateProduct(product.id, { priceHistory: [...product.priceHistory, 0] })}
+                        title="Добавить цену"
+                      >
+                        <Plus size={14} /> <span style={{ fontSize: '0.75rem', fontWeight: 'bold' }}>Добавить</span>
+                      </button>
+                    </div>
                   </div>
                 )}
               </React.Fragment>
@@ -409,7 +439,7 @@ export const UnifiedPage = () => {
                     <div key={item.productId} className="line-row">
                       <span className="row-name static" style={{ flex: 1 }}>{prod?.name || item.productName}</span>
                       <span style={{ color: '#64748b', fontSize: '0.9rem', marginRight: 8 }}>{item.qty} {unitLabel(item.unit)}</span>
-                      <span style={{ fontWeight: 500 }}>{item.actualUnitPrice ? item.actualUnitPrice * item.qty : 0} RSD</span>
+                      <span style={{ fontWeight: 500 }}>{item.total ?? (item.actualUnitPrice ? item.actualUnitPrice * item.qty : 0)} RSD</span>
                     </div>
                   );
                 })}

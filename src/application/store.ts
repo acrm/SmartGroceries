@@ -92,7 +92,7 @@ export const useStore = create<ShoppingStore>((set) => ({
           productId: id,
           qty: prod.targetQty || 1,
           orderIndex: pItems.length,
-          estimatedUnitPrice: prod.priceHistory[0] || null,
+          estimatedUnitPrice: prod.priceHistory?.length > 0 ? Math.max(...prod.priceHistory) : null,
           actualUnitPrice: null,
           picked: false
         };
@@ -188,7 +188,7 @@ export const useStore = create<ShoppingStore>((set) => ({
       const prodIdx = newProducts.findIndex(p => p.id === item.productId);
       if (prodIdx === -1) return;
       const prod = newProducts[prodIdx];
-      const actual = item.actualUnitPrice ?? 0;
+      const actual = item.actualUnitPrice ?? item.estimatedUnitPrice ?? (prod.priceHistory?.length > 0 ? Math.max(...prod.priceHistory) : 0);
       const total = actual * item.qty;
       totalSpent += total;
       
@@ -199,7 +199,7 @@ export const useStore = create<ShoppingStore>((set) => ({
         unit: prod.unit,
         qty: item.qty,
         estimatedUnitPrice: item.estimatedUnitPrice,
-        actualUnitPrice: item.actualUnitPrice,
+        actualUnitPrice: actual,
         total
       });
       
@@ -259,14 +259,14 @@ export const useStore = create<ShoppingStore>((set) => ({
     state.products.forEach(p => {
       const existing = pItems.find(i => i.productId === p.id);
       if (!existing) {
-        // Find last price from history
-        const lastPrice = p.priceHistory && p.priceHistory.length > 0 ? p.priceHistory[p.priceHistory.length - 1] : null;
+        // Find max price from history
+        const maxPrice = p.priceHistory?.length > 0 ? Math.max(...p.priceHistory) : null;
         pItems.push({
           id: generateId(),
           productId: p.id,
           qty: p.targetQty || 1,
           orderIndex: pItems.length,
-          estimatedUnitPrice: lastPrice,
+          estimatedUnitPrice: maxPrice,
           actualUnitPrice: null,
           picked: false
         });
