@@ -24,3 +24,4 @@
 - 2026w14-4.10 — Compact bootstrap prompt with PWA Clean DDD and tmp policy
 - 2026w16-0.1 — Require exact bootstrap prompt copy in docs
 - 2026w17-0.1 — Configure fixed local dev port
+- 2026w17-1.1 — Replace tab navigation with unified single-scroll page: Assortment, To-buy, In-cart, Receipts sections with sticky budget bar and section nav

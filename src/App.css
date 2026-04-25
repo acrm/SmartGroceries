@@ -438,7 +438,7 @@
   box-shadow: var(--shadow-float);
 }
 
-.bottom-nav {
+.section-nav {
   position: sticky;
   bottom: 0;
   background: var(--color-white);
@@ -521,6 +521,77 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+}
+
+/* ── Budget bar ──────────────────────────────────────────────────────────── */
+.budget-bar {
+  position: sticky;
+  top: 53px; /* height of .app-header */
+  z-index: 5;
+  background: var(--color-white);
+  border-bottom: 1px solid var(--color-border);
+  padding: 8px 16px;
+}
+
+.budget-bar-inner {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  font-size: 0.85rem;
+}
+
+.budget-label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 600;
+}
+
+.budget-input {
+  width: 72px !important;
+  padding: 2px 6px !important;
+  height: 28px;
+  border: 1px solid var(--color-border) !important;
+  border-radius: 6px !important;
+  background: var(--color-white) !important;
+}
+
+.budget-stat {
+  white-space: nowrap;
+}
+
+/* ── Unified section ─────────────────────────────────────────────────────── */
+.unified-section {
+  display: flex;
+  flex-direction: column;
+}
+
+.section-header {
+  position: sticky;
+  top: 105px; /* header + budget-bar */
+  z-index: 4;
+  background: var(--color-white);
+  border-bottom: 2px solid var(--color-border);
+  padding: 8px 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 4px;
+}
+
+.section-header-title {
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--color-text-secondary);
+  letter-spacing: 0.05em;
+}
+
+.section-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
 }
 .field,
 .row-name,

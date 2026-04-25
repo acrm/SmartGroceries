@@ -3,8 +3,6 @@ import type { AppState, Product } from '../domain/types';
 import { loadState, saveState } from '../infrastructure/storage';
 
 export interface ShoppingStore extends AppState {
-  setTab: (tab: 'catalog' | 'preparation' | 'store' | 'history') => void;
-  activeTab: 'catalog' | 'preparation' | 'store' | 'history';
   addProduct: (product?: Partial<Product>) => void;
   updateProduct: (id: string, updates: Partial<Product>) => void;
   deleteProducts: (ids: string[]) => void;
@@ -25,10 +23,7 @@ const generateId = () => Math.random().toString(36).substring(2) + Date.now().to
 
 export const useStore = create<ShoppingStore>((set) => ({
   ...loadState(),
-  activeTab: 'catalog',
   deletedBackup: null,
-
-  setTab: (tab) => set({ activeTab: tab }),
 
   addProduct: (p) => set((state) => {
     const newProduct: Product = {
@@ -227,9 +222,9 @@ export const useStore = create<ShoppingStore>((set) => ({
       history: [session, ...state.history].map((s) => ({...s, id: s.id || generateId()})) as any,
       preparedItems: state.preparedItems.filter(i => !i.picked),
       products: newProducts,
-      activeTab: 'history' as any
     };
     saveState(next);
+     window.dispatchEvent(new CustomEvent('sg:scroll-to', { detail: 'history' }));
     return next;
   }),
   
@@ -252,8 +247,9 @@ export const useStore = create<ShoppingStore>((set) => ({
         });
       }
     });
-    const next = { ...state, preparedItems: pItems.map((item, index) => ({ ...item, orderIndex: index })), activeTab: 'preparation' as any };
+    const next = { ...state, preparedItems: pItems.map((item, index) => ({ ...item, orderIndex: index })) };
     saveState(next);
+    window.dispatchEvent(new CustomEvent('sg:scroll-to', { detail: 'preparation' }));
     return next;
   })
 }));
