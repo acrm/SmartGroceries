@@ -31,3 +31,4 @@
 - 2026w17-1.5 — Fix sticky header offset from window to tab-content container
 - 2026w17-2.1 — Assortment UX revamp with ghosts, settings panel, and bulk prep
 - 2026w17-2.2 — Fix checkout prices and budget calculation, add Price History editor
+- 2026w17-2.3 — Fix unused formatPriceRange warning

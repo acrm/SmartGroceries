@@ -175,13 +175,6 @@ export const UnifiedPage = () => {
     return { ...item, inZone };
   });
 
-  const formatPriceRange = (history: number[]) => {
-    if (!history || history.length === 0) return '?';
-    if (history.length === 1) return history[0].toString();
-    const min = Math.min(...history), max = Math.max(...history);
-    return min === max ? min.toString() : `${min}-${max}`;
-  };
-
   // ─── DnD logic ──────────────────────────────────────────────────────────────
 
   const onDragEnd = (e: any) => {
