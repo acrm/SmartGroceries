@@ -404,6 +404,7 @@ export const UnifiedPage = () => {
         sensors={sensors}
         collisionDetection={closestCorners}
         onDragStart={e => setActiveId(e.active.id as string)}
+        onDragCancel={() => setActiveId(null)}
         onDragEnd={onDragEnd}
       >
         {/* ── Ассортимент ───────────────────────────────────────────────── */}

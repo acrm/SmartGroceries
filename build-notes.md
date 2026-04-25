@@ -26,3 +26,4 @@
 - 2026w17-0.1 — Configure fixed local dev port
 - 2026w17-1.1 — Replace tab navigation with unified single-scroll page: Assortment, To-buy, In-cart, Receipts sections with sticky budget bar and section nav
 - 2026w17-1.2 — Fix catalog add button placement and keep section headers above section content
+- 2026w17-1.3 — Fix stale drag overlay that appeared above the first section
