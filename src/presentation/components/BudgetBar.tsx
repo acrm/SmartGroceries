@@ -1,29 +1,9 @@
-import { useStore } from '../../application/store';
+import { useStore, useBudgetSummary } from '../../application/store';
 
 export const BudgetBar = () => {
   const store = useStore();
-  const budget = store.settings.defaultBudget;
+  const { budget, spent, remaining, inZoneTotal, noPriceCount } = useBudgetSummary();
   const setBudget = store.setBudget;
-
-  // Spent: already-picked items with actual price
-  const spent = store.preparedItems
-    .filter(i => i.picked)
-    .reduce((acc, i) => acc + (i.actualUnitPrice ?? 0) * i.qty, 0);
-
-  // In-zone: unpicked items that fit within remaining budget (greedy top-to-bottom)
-  let remaining = budget - spent;
-  let inZoneTotal = 0;
-  let noPriceCount = 0;
-
-  store.preparedItems.filter(i => !i.picked).forEach(item => {
-    const price = item.actualUnitPrice ?? item.estimatedUnitPrice;
-    if (price === null) noPriceCount++;
-    const cost = (price ?? 0) * item.qty;
-    if (cost <= remaining) {
-      remaining -= cost;
-      inZoneTotal += cost;
-    }
-  });
 
   return (
     <div className="budget-bar">

@@ -17,6 +17,7 @@ export interface ShoppingStore extends AppState {
   undoDelete: () => void;
   completePurchases: () => void;
   restoreFromHistory: (historyId: string) => void;
+  prepareAll: () => void;
 }
 
 const generateId = () => Math.random().toString(36).substring(2) + Date.now().toString(36);
@@ -251,5 +252,60 @@ export const useStore = create<ShoppingStore>((set) => ({
     saveState(next);
     window.dispatchEvent(new CustomEvent('sg:scroll-to', { detail: 'preparation' }));
     return next;
+  }),
+
+  prepareAll: () => set((state) => {
+    const pItems = [...state.preparedItems];
+    state.products.forEach(p => {
+      const existing = pItems.find(i => i.productId === p.id);
+      if (!existing) {
+        // Find last price from history
+        const lastPrice = p.priceHistory && p.priceHistory.length > 0 ? p.priceHistory[p.priceHistory.length - 1] : null;
+        pItems.push({
+          id: generateId(),
+          productId: p.id,
+          qty: p.targetQty || 1,
+          orderIndex: pItems.length,
+          estimatedUnitPrice: lastPrice,
+          actualUnitPrice: null,
+          picked: false
+        });
+      }
+    });
+    const next = { ...state, preparedItems: pItems.map((item, index) => ({ ...item, orderIndex: index })) };
+    saveState(next);
+    window.dispatchEvent(new CustomEvent('sg:scroll-to', { detail: 'preparation' }));
+    return next;
   })
 }));
+
+export const useBudgetSummary = () => {
+  const store = useStore();
+  const budget = store.settings.defaultBudget;
+  
+  const spent = store.preparedItems
+    .filter(i => i.picked)
+    .reduce((acc, i) => acc + (i.actualUnitPrice ?? 0) * i.qty, 0);
+
+  let remaining = budget - spent;
+  let inZoneTotal = 0;
+  let noPriceCount = 0;
+  
+  const inZoneIds = new Set<string>();
+  const overBudgetIds = new Set<string>();
+
+  store.preparedItems.filter(i => !i.picked).forEach(item => {
+    const price = item.actualUnitPrice ?? item.estimatedUnitPrice;
+    if (price === null) noPriceCount++;
+    const cost = (price ?? 0) * item.qty;
+    if (cost <= remaining) {
+      remaining -= cost;
+      inZoneTotal += cost;
+      inZoneIds.add(item.productId);
+    } else {
+      overBudgetIds.add(item.productId);
+    }
+  });
+
+  return { budget, spent, remaining, inZoneTotal, noPriceCount, inZoneIds, overBudgetIds };
+};

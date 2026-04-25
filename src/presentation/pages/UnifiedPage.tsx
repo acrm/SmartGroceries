@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useStore } from '../../application/store';
+import { useStore, useBudgetSummary } from '../../application/store';
 import {
   DndContext, PointerSensor, closestCorners, DragOverlay,
   useSensor, useSensors, useDroppable,
@@ -11,6 +11,7 @@ import { CSS } from '@dnd-kit/utilities';
 import {
   GripVertical, Trash2, Check, PackageOpen, RotateCcw, Plus,
   ArrowDown, ArrowUp, ShoppingBag, History, ClipboardList,
+  ListPlus, Settings, ArrowRight
 } from 'lucide-react';
 import type { Unit } from '../../domain/types';
 
@@ -145,11 +146,13 @@ const SectionHeader = ({ title, children }: { title: React.ReactNode; children?:
 
 export const UnifiedPage = () => {
   const store = useStore();
+  const { inZoneIds, overBudgetIds } = useBudgetSummary();
 
   // Catalog bulk-delete state
   const [bulkMode, setBulkMode] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [activeId, setActiveId] = useState<string | null>(null);
+  const [expandedId, setExpandedId] = useState<string | null>(null);
 
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 8 } }));
 
@@ -223,57 +226,84 @@ export const UnifiedPage = () => {
   const catalogContent = (
     <SortableContext items={assortment.map(p => p.id)} strategy={verticalListSortingStrategy}>
       <DroppableZone id="catalog" style={{ minHeight: 20 }}>
-        {assortment.length === 0 ? (
+        {store.products.length === 0 ? (
           <div className="empty-state small">
             <PackageOpen size={28} />
             <p>Ассортимент пуст</p>
             <button className="btn btn-primary" onClick={handleAddProduct}>Добавить товар</button>
           </div>
         ) : (
-          assortment.map(product => (
-            <SortableRow key={product.id} id={product.id}>
-              {bulkMode && (
-                <input
-                  type="checkbox"
-                  checked={selectedIds.has(product.id)}
-                  onChange={() => {
-                    const next = new Set(selectedIds);
-                    next.has(product.id) ? next.delete(product.id) : next.add(product.id);
-                    setSelectedIds(next);
-                  }}
-                />
-              )}
-              <InlineEdit
-                value={product.name}
-                onChange={val => store.updateProduct(product.id, { name: val })}
-                autoFocus={product.name === ''}
-              />
-              <div className="counter-wrap" style={{ marginLeft: 4 }}>
-                <button className="counter-btn" onClick={() => store.updateProduct(product.id, { targetQty: Math.max(1, product.targetQty - 1) })}>-</button>
-                <input
-                  className="counter-input" style={{ width: 24 }} type="number" min={1}
-                  value={product.targetQty || 1}
-                  onChange={e => store.updateProduct(product.id, { targetQty: parsePositiveInt(e.target.value, 1) })}
-                />
-                <button className="counter-btn" onClick={() => store.updateProduct(product.id, { targetQty: (product.targetQty || 1) + 1 })}>+</button>
-              </div>
-              <select
-                className="row-unit"
-                style={{ marginLeft: 4, width: 50, background: 'transparent', border: 'none', appearance: 'none', color: '#64748b', fontSize: '0.8rem' }}
-                value={product.unit}
-                onChange={e => store.updateProduct(product.id, { unit: e.target.value as Unit })}
-              >
-                <option value="pieces">Шт</option>
-                <option value="bottles">Бут</option>
-                <option value="packs">Уп</option>
-              </select>
-              <InlinePriceDisplay
-                value={product.priceHistory[product.priceHistory.length - 1] ?? 0}
-                rangeText={formatPriceRange(product.priceHistory)}
-                onChange={newVal => store.updateProduct(product.id, { priceHistory: [...product.priceHistory, newVal] })}
-              />
-            </SortableRow>
-          ))
+          store.products.map(product => {
+            const isGhost = store.preparedItems.some(i => i.productId === product.id);
+            if (isGhost) {
+              const inZone = inZoneIds.has(product.id);
+              const overBudget = overBudgetIds.has(product.id);
+              const ghostClass = inZone ? 'ghost-in-zone' : overBudget ? 'ghost-over-budget' : 'ghost-neutral';
+              return (
+                <div key={`ghost-${product.id}`} className={`line-row row-ghost ${ghostClass}`}>
+                   <span className="row-name static" style={{ flex: 1, padding: '4px 6px', fontWeight: 600 }}>{product.name}</span>
+                   <Check size={18} style={{ color: 'var(--color-success)', marginRight: 4 }} />
+                </div>
+              );
+            }
+
+            return (
+              <React.Fragment key={product.id}>
+                <SortableRow id={product.id}>
+                  {bulkMode && (
+                    <input
+                      type="checkbox"
+                      checked={selectedIds.has(product.id)}
+                      onChange={() => {
+                        const next = new Set(selectedIds);
+                        next.has(product.id) ? next.delete(product.id) : next.add(product.id);
+                        setSelectedIds(next);
+                      }}
+                    />
+                  )}
+                  <InlineEdit
+                    value={product.name}
+                    onChange={val => store.updateProduct(product.id, { name: val })}
+                    autoFocus={product.name === ''}
+                  />
+                  <button className="btn-icon" onClick={() => setExpandedId(expandedId === product.id ? null : product.id)}>
+                    <Settings size={18} />
+                  </button>
+                  <button className="btn-icon" onClick={() => store.moveItem(product.id, 'prepared')} title="К покупке">
+                    <ArrowRight size={18} />
+                  </button>
+                </SortableRow>
+                {expandedId === product.id && (
+                  <div className="item-settings-panel">
+                    <div className="counter-wrap" style={{ marginLeft: 4 }}>
+                      <button className="counter-btn" onClick={() => store.updateProduct(product.id, { targetQty: Math.max(1, product.targetQty - 1) })}>-</button>
+                      <input
+                        className="counter-input" style={{ width: 24 }} type="number" min={1}
+                        value={product.targetQty || 1}
+                        onChange={e => store.updateProduct(product.id, { targetQty: parsePositiveInt(e.target.value, 1) })}
+                      />
+                      <button className="counter-btn" onClick={() => store.updateProduct(product.id, { targetQty: (product.targetQty || 1) + 1 })}>+</button>
+                    </div>
+                    <select
+                      className="row-unit"
+                      style={{ background: 'var(--color-bg)', border: '1px solid var(--color-border)', borderRadius: 4, padding: '2px 4px', fontSize: '0.8rem' }}
+                      value={product.unit}
+                      onChange={e => store.updateProduct(product.id, { unit: e.target.value as Unit })}
+                    >
+                      <option value="pieces">Шт</option>
+                      <option value="bottles">Бут</option>
+                      <option value="packs">Уп</option>
+                    </select>
+                    <InlinePriceDisplay
+                      value={product.priceHistory[product.priceHistory.length - 1] ?? 0}
+                      rangeText={formatPriceRange(product.priceHistory)}
+                      onChange={newVal => store.updateProduct(product.id, { priceHistory: [...product.priceHistory, newVal] })}
+                    />
+                  </div>
+                )}
+              </React.Fragment>
+            );
+          })
         )}
       </DroppableZone>
     </SortableContext>
@@ -421,11 +451,6 @@ export const UnifiedPage = () => {
                 <Check size={20} />
               </button>
             )}
-            {store.deletedBackup?.products && (
-              <button className="btn-icon" onClick={store.undoDelete} title="Отменить удаление">
-                <RotateCcw size={20} />
-              </button>
-            )}
           </SectionHeader>
           <div className="section-body">
             {catalogContent}
@@ -435,6 +460,9 @@ export const UnifiedPage = () => {
         {/* ── К покупке ────────────────────────────────────────────────── */}
         <section id="preparation" className="unified-section">
           <SectionHeader title="К покупке">
+            <button className="btn-icon primary" title="Добавить весь ассортимент" onClick={() => store.prepareAll()}>
+              <ListPlus size={20} />
+            </button>
             {store.preparedItems.length > 0 && (
               <button className="btn-icon danger" title="Удалить список" onClick={() => store.deleteProducts(store.preparedItems.map(i => i.productId))}>
                 <Trash2 size={16} />
