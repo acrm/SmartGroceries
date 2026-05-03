@@ -12,7 +12,7 @@ import { CSS } from '@dnd-kit/utilities';
 import {
   GripVertical, Trash2, Check, PackageOpen, RotateCcw, Plus,
   ArrowDown, ArrowUp, ShoppingBag, History, ClipboardList,
-  ListPlus, Settings
+  ListPlus, ListMinus, Settings
 } from 'lucide-react';
 import type { Unit } from '../../domain/types';
 
@@ -237,22 +237,39 @@ export const UnifiedPage = () => {
               const overBudget = overBudgetIds.has(product.id);
               const ghostClass = inZone ? 'ghost-in-zone' : overBudget ? 'ghost-over-budget' : 'ghost-neutral';
               return (
-                <div key={`ghost-${product.id}`} className={`line-row row-ghost ${ghostClass}`}>
-                   <span className="row-name static" style={{ flex: 1, padding: '4px 6px', fontWeight: 600 }}>{product.name}</span>
-                   <span style={{ marginLeft: 4, color: '#64748b', fontSize: '0.8rem', width: 40, textAlign: 'right' }}>
-                    {formatPriceDisplay(product.priceHistory) || '?'}
-                  </span>
-                   <button className="btn-icon" onClick={() => store.moveItem(product.id, 'assortment')} title="Вернуть в ассортимент" style={{ padding: 4 }}>
-                     <Check size={18} style={{ color: 'var(--color-success)', marginRight: 4 }} />
-                   </button>
-                </div>
+                 <React.Fragment key={`ghost-${product.id}`}>
+                  <SortableRow id={product.id} className={`row-ghost ${ghostClass}`}>
+                    <InlineEdit
+                      value={product.name}
+                      onChange={val => store.updateProduct(product.id, { name: val })}
+                      autoFocus={product.name === ''}
+                    />
+                    <span style={{ marginLeft: 4, color: '#64748b', fontSize: '0.8rem', width: 40, textAlign: 'right' }}>
+                      {formatPriceDisplay(product.priceHistory) || '?'}
+                    </span>
+                    <button className="btn-icon" onClick={() => store.moveItem(product.id, 'assortment')} title="Вернуть в ассортимент" style={{ padding: 4 }}>
+                      <Check size={18} style={{ color: 'var(--color-success)', marginRight: 4 }} />
+                    </button>
+                  </SortableRow>
+                </React.Fragment>
               );
             }
 
             return (
               <React.Fragment key={product.id}>
                 <SortableRow id={product.id}>
-                  {bulkMode && (
+                  <InlineEdit
+                    value={product.name}
+                    onChange={val => store.updateProduct(product.id, { name: val })}
+                    autoFocus={product.name === ''}
+                  />
+                  <span style={{ marginLeft: 4, color: '#64748b', fontSize: '0.8rem', width: 40, textAlign: 'right' }}>
+                    {formatPriceDisplay(product.priceHistory) || '?'}
+                  </span>
+                  <button className="btn-icon" onClick={() => setExpandedId(expandedId === product.id ? null : product.id)}>
+                    <Settings size={18} />
+                  </button>
+                  {bulkMode ? (
                     <input
                       type="checkbox"
                       checked={selectedIds.has(product.id)}
@@ -265,22 +282,13 @@ export const UnifiedPage = () => {
                         }
                         setSelectedIds(next);
                       }}
+                      style={{ margin: '0 8px', transform: 'scale(1.2)' }}
                     />
+                  ) : (
+                    <button className="btn-icon" onClick={() => store.moveItem(product.id, 'prepared')} title="К покупке">
+                      <ArrowDown size={18} />
+                    </button>
                   )}
-                  <InlineEdit
-                    value={product.name}
-                    onChange={val => store.updateProduct(product.id, { name: val })}
-                    autoFocus={product.name === ''}
-                  />
-                  <span style={{ marginLeft: 4, color: '#64748b', fontSize: '0.8rem', width: 40, textAlign: 'right' }}>
-                    {formatPriceDisplay(product.priceHistory) || '?'}
-                  </span>
-                  <button className="btn-icon" onClick={() => setExpandedId(expandedId === product.id ? null : product.id)}>
-                    <Settings size={18} />
-                  </button>
-                  <button className="btn-icon" onClick={() => store.moveItem(product.id, 'prepared')} title="К покупке">
-                    <ArrowDown size={18} />
-                  </button>
                 </SortableRow>
                 {expandedId === product.id && (
                   <div className="item-settings-panel">
@@ -365,8 +373,8 @@ export const UnifiedPage = () => {
 
             if (item.picked) {
               return (
-                <div key={`ghost-prep-${prod.id}`} className="line-row row-ghost ghost-neutral">
-                  <span className="row-name static" style={{ flex: 1, padding: '4px 6px', fontWeight: 600 }}>{prod.name}</span>
+                <SortableRow key={`ghost-prep-${prod.id}`} id={prod.id} className="row-ghost ghost-neutral">
+                  <InlineEdit value={prod.name} onChange={val => store.updateProduct(prod.id, { name: val })} autoFocus={prod.name === ''} />
                   <span style={{ color: '#64748b', fontSize: '0.8rem', whiteSpace: 'nowrap' }}>{item.qty} {unitLabel(prod.unit)}</span>
                   <span style={{ marginLeft: 4, color: '#64748b', fontSize: '0.8rem', width: 40, textAlign: 'right' }}>
                     {formatPriceDisplay(prod.priceHistory) || '?'}
@@ -380,7 +388,7 @@ export const UnifiedPage = () => {
                       <Check size={18} style={{ color: 'var(--color-success)', marginRight: 4 }} />
                     </button>
                   )}
-                </div>
+                </SortableRow>
               );
             }
 
@@ -539,7 +547,7 @@ export const UnifiedPage = () => {
             </button>
             {store.preparedItems.length > 0 && (
               <button className={`btn-icon ${toBuyExcludeMode ? 'danger' : ''}`} title="Режим исключения" onClick={() => setToBuyExcludeMode(!toBuyExcludeMode)}>
-                <Trash2 size={16} />
+                <ListMinus size={16} />
               </button>
             )}
           </SectionHeader>
@@ -553,7 +561,7 @@ export const UnifiedPage = () => {
           <SectionHeader title="В корзине">
             {pickedItems.length > 0 && (
               <button className={`btn-icon ${cartExcludeMode ? 'danger' : ''}`} title="Режим исключения" onClick={() => setCartExcludeMode(!cartExcludeMode)}>
-                <Trash2 size={16} />
+                <ListMinus size={16} />
               </button>
             )}
           </SectionHeader>
