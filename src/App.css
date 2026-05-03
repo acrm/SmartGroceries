@@ -139,25 +139,11 @@
   overflow: hidden;
 }
 
-.row-ghost {
-  opacity: 0.45;
-  border-style: dashed;
-  border-width: 1px;
-  margin-bottom: -1px; /* collapse border */
-  padding-left: 8px;
-  pointer-events: none; /* Prevent interacting with ghost elements */
-}
-
-.ghost-in-zone {
-  border-color: var(--color-success);
-}
-
-.ghost-over-budget {
-  border-color: var(--color-danger);
-}
-
-.ghost-neutral {
-  border-color: var(--color-border);
+.row-selected {
+  outline: 2px solid var(--color-success);
+  outline-offset: -1px;
+  border-radius: 4px;
+  background: var(--color-bg);
 }
 
 .item-settings-panel {

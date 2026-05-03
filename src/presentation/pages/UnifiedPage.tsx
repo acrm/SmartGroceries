@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useStore, useBudgetSummary } from '../../application/store';
+import { useStore } from '../../application/store';
 import { formatPriceDisplay, getMaxPrice } from '../../domain/logic';
 import {
   DndContext, PointerSensor, closestCorners, DragOverlay,
@@ -147,7 +147,6 @@ const SectionHeader = ({ title, children }: { title: React.ReactNode; children?:
 
 export const UnifiedPage = () => {
   const store = useStore();
-  const { inZoneIds, overBudgetIds } = useBudgetSummary();
 
   // Catalog bulk-delete state
   const [bulkMode, setBulkMode] = useState(false);
@@ -231,15 +230,8 @@ export const UnifiedPage = () => {
           </div>
         ) : (
           store.products.map(product => {
-            const isGhost = store.preparedItems.some(i => i.productId === product.id);
-            const inZone = inZoneIds.has(product.id);
-            const overBudget = overBudgetIds.has(product.id);
-            
-            let rowClass = '';
-            if (isGhost) {
-              const ghostClass = inZone ? 'ghost-in-zone' : overBudget ? 'ghost-over-budget' : 'ghost-neutral';
-              rowClass = `row-ghost ${ghostClass}`;
-            }
+            const isSelected = store.preparedItems.some(i => i.productId === product.id);
+            const rowClass = isSelected ? 'row-selected' : '';
 
             return (
               <React.Fragment key={product.id}>
@@ -270,7 +262,7 @@ export const UnifiedPage = () => {
                       }}
                       style={{ margin: '0 8px', transform: 'scale(1.2)' }}
                     />
-                  ) : isGhost ? (
+                  ) : isSelected ? (
                     <button className="btn-icon" onClick={() => store.moveItem(product.id, 'assortment')} title="Вернуть в ассортимент" style={{ padding: 4 }}>
                       <Check size={18} style={{ color: 'var(--color-success)', marginRight: 4 }} />
                     </button>
@@ -364,7 +356,7 @@ export const UnifiedPage = () => {
             const inZoneInfo = toPickWithZone.find(z => z.productId === prod.id);
             const inZone = inZoneInfo ? inZoneInfo.inZone : false;
             
-            const rowClass = item.picked ? 'row-ghost ghost-neutral' : (inZone ? 'zone-covered' : 'zone-out');
+            const rowClass = item.picked ? 'row-selected' : (inZone ? 'zone-covered' : 'zone-out');
 
             return (
               <SortableRow key={prod.id} id={prod.id} className={rowClass}>
