@@ -38,3 +38,4 @@
 - 2026w18-0.4 — Complete ghost items functionality refactor
 - 2026w18-0.5 — Fix row selected styling and naming
 - 2026w18-0.6 — Update selected row styling to greenish background and adjust Assortment header delete toggle
+- 2026w18-0.7 — UI Polish: Assortment dashed borders and strikethrough, Preparation picked styling, inline prices

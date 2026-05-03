@@ -30,8 +30,8 @@ function unitLabel(unit: Unit) {
 // ─── Shared UI primitives ────────────────────────────────────────────────────
 
 const InlineEdit = ({
-  value, onChange, autoFocus,
-}: { value: string; onChange: (v: string) => void; autoFocus?: boolean }) => {
+  value, onChange, autoFocus, style
+}: { value: string; onChange: (v: string) => void; autoFocus?: boolean; style?: React.CSSProperties }) => {
   const [val, setVal] = useState(value);
   return (
     <input
@@ -44,7 +44,7 @@ const InlineEdit = ({
       style={{
         flex: 1, border: 'none', background: 'transparent', outline: 'none',
         padding: '0 4px', margin: 0, color: 'inherit', fontSize: 'inherit',
-        fontWeight: 'inherit', minWidth: '50px',
+        fontWeight: 'inherit', minWidth: '50px', ...style
       }}
     />
   );
@@ -168,15 +168,16 @@ export const UnifiedPage = () => {
   const toPickItems = store.preparedItems.filter(i => !i.picked);
   const pickedItems = store.preparedItems.filter(i => i.picked);
 
-  // Zone calculation for К покупке section
-  let rem = store.settings.defaultBudget - pickedItems.reduce((a, i) => a + (i.actualUnitPrice ?? 0) * i.qty, 0);
-  const toPickWithZone = toPickItems.map(item => {
+  // Zone calculation for all prepared items (maintains list order)
+  let totalRem = store.settings.defaultBudget;
+  const preparedWithZone = store.preparedItems.map(item => {
     const price = item.actualUnitPrice ?? item.estimatedUnitPrice;
     const cost = (price ?? 0) * item.qty;
-    const inZone = cost <= rem;
-    if (inZone) rem -= cost;
+    const inZone = cost <= totalRem;
+    if (inZone) totalRem -= cost;
     return { ...item, inZone };
   });
+  const toPickWithZone = preparedWithZone.filter(i => !i.picked);
 
   // ─── DnD logic ──────────────────────────────────────────────────────────────
 
@@ -230,8 +231,16 @@ export const UnifiedPage = () => {
           </div>
         ) : (
           store.products.map(product => {
-            const isSelected = store.preparedItems.some(i => i.productId === product.id);
-            const rowClass = isSelected ? 'row-selected' : '';
+            const pItem = store.preparedItems.find(i => i.productId === product.id);
+            const isSelected = !!pItem;
+            let rowClass = '';
+            let textDec: any = 'none';
+            if (isSelected) {
+              const inZoneInfo = preparedWithZone.find(z => z.productId === product.id);
+              const inZone = inZoneInfo ? inZoneInfo.inZone : true;
+              rowClass = inZone ? 'selected-dashed-covered' : 'selected-dashed-out';
+              textDec = 'line-through';
+            }
 
             return (
               <React.Fragment key={product.id}>
@@ -240,8 +249,9 @@ export const UnifiedPage = () => {
                     value={product.name}
                     onChange={val => store.updateProduct(product.id, { name: val })}
                     autoFocus={product.name === ''}
+                    style={{ textDecoration: textDec }}
                   />
-                  <span style={{ marginLeft: 4, color: '#64748b', fontSize: '0.8rem', width: 40, textAlign: 'right' }}>
+                  <span style={{ marginLeft: 4, color: '#64748b', fontSize: '0.8rem', minWidth: 40, whiteSpace: 'nowrap', textAlign: 'right' }}>
                     {formatPriceDisplay(product.priceHistory) || '?'}
                   </span>
                   <button className="btn-icon" onClick={() => setExpandedId(expandedId === product.id ? null : product.id)}>
@@ -353,16 +363,22 @@ export const UnifiedPage = () => {
             const prod = store.products.find(p => p.id === item.productId);
             if (!prod) return null;
 
-            const inZoneInfo = toPickWithZone.find(z => z.productId === prod.id);
+            const inZoneInfo = preparedWithZone.find(z => z.productId === prod.id);
             const inZone = inZoneInfo ? inZoneInfo.inZone : false;
             
-            const rowClass = item.picked ? 'row-selected' : (inZone ? 'zone-covered' : 'zone-out');
+            let rowClass = inZone ? 'zone-covered' : 'zone-out';
+            let textDec: any = 'none';
+
+            if (item.picked) {
+              rowClass = inZone ? 'selected-dashed-covered' : 'selected-dashed-out';
+              textDec = 'line-through';
+            }
 
             return (
               <SortableRow key={prod.id} id={prod.id} className={rowClass}>
-                <InlineEdit value={prod.name} onChange={val => store.updateProduct(prod.id, { name: val })} autoFocus={prod.name === ''} />
+                <InlineEdit value={prod.name} onChange={val => store.updateProduct(prod.id, { name: val })} autoFocus={prod.name === ''} style={{ textDecoration: textDec }} />
                 <span style={{ color: '#64748b', fontSize: '0.8rem', whiteSpace: 'nowrap' }}>{item.qty} {unitLabel(prod.unit)}</span>
-                <span style={{ marginLeft: 4, color: '#64748b', fontSize: '0.8rem', width: 40, textAlign: 'right' }}>
+                <span style={{ marginLeft: 4, color: '#64748b', fontSize: '0.8rem', minWidth: 40, whiteSpace: 'nowrap', textAlign: 'right' }}>
                   {formatPriceDisplay(prod.priceHistory) || '?'}
                 </span>
                 {toBuyExcludeMode ? (
