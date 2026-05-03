@@ -47,7 +47,7 @@ export default defineConfig({
   ],
   base: basePath,
   server: {
-    port: 3007,
+    port: 4444,
     strictPort: true,
   },
 })

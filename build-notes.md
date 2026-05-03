@@ -32,3 +32,4 @@
 - 2026w17-2.1 — Assortment UX revamp with ghosts, settings panel, and bulk prep
 - 2026w17-2.2 — Fix checkout prices and budget calculation, add Price History editor
 - 2026w17-2.3 — Fix unused formatPriceRange warning
+- 2026w18-0.1 — Change dev server port to 4444
