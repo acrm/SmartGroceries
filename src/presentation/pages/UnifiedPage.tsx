@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useStore, useBudgetSummary } from '../../application/store';
+import { formatPriceDisplay, getMaxPrice } from '../../domain/logic';
 import {
   DndContext, PointerSensor, closestCorners, DragOverlay,
   useSensor, useSensors, useDroppable,
@@ -11,7 +12,7 @@ import { CSS } from '@dnd-kit/utilities';
 import {
   GripVertical, Trash2, Check, PackageOpen, RotateCcw, Plus,
   ArrowDown, ArrowUp, ShoppingBag, History, ClipboardList,
-  ListPlus, Settings, ArrowRight
+  ListPlus, Settings
 } from 'lucide-react';
 import type { Unit } from '../../domain/types';
 
@@ -154,6 +155,9 @@ export const UnifiedPage = () => {
   const [activeId, setActiveId] = useState<string | null>(null);
   const [expandedId, setExpandedId] = useState<string | null>(null);
 
+  const [toBuyExcludeMode, setToBuyExcludeMode] = useState(false);
+  const [cartExcludeMode, setCartExcludeMode] = useState(false);
+
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 8 } }));
 
   const handleAddProduct = () => {
@@ -235,7 +239,12 @@ export const UnifiedPage = () => {
               return (
                 <div key={`ghost-${product.id}`} className={`line-row row-ghost ${ghostClass}`}>
                    <span className="row-name static" style={{ flex: 1, padding: '4px 6px', fontWeight: 600 }}>{product.name}</span>
-                   <Check size={18} style={{ color: 'var(--color-success)', marginRight: 4 }} />
+                   <span style={{ marginLeft: 4, color: '#64748b', fontSize: '0.8rem', width: 40, textAlign: 'right' }}>
+                    {formatPriceDisplay(product.priceHistory) || '?'}
+                  </span>
+                   <button className="btn-icon" onClick={() => store.moveItem(product.id, 'assortment')} title="Вернуть в ассортимент" style={{ padding: 4 }}>
+                     <Check size={18} style={{ color: 'var(--color-success)', marginRight: 4 }} />
+                   </button>
                 </div>
               );
             }
@@ -249,7 +258,11 @@ export const UnifiedPage = () => {
                       checked={selectedIds.has(product.id)}
                       onChange={() => {
                         const next = new Set(selectedIds);
-                        next.has(product.id) ? next.delete(product.id) : next.add(product.id);
+                        if (next.has(product.id)) {
+                          next.delete(product.id);
+                        } else {
+                          next.add(product.id);
+                        }
                         setSelectedIds(next);
                       }}
                     />
@@ -259,11 +272,14 @@ export const UnifiedPage = () => {
                     onChange={val => store.updateProduct(product.id, { name: val })}
                     autoFocus={product.name === ''}
                   />
+                  <span style={{ marginLeft: 4, color: '#64748b', fontSize: '0.8rem', width: 40, textAlign: 'right' }}>
+                    {formatPriceDisplay(product.priceHistory) || '?'}
+                  </span>
                   <button className="btn-icon" onClick={() => setExpandedId(expandedId === product.id ? null : product.id)}>
                     <Settings size={18} />
                   </button>
                   <button className="btn-icon" onClick={() => store.moveItem(product.id, 'prepared')} title="К покупке">
-                    <ArrowRight size={18} />
+                    <ArrowDown size={18} />
                   </button>
                 </SortableRow>
                 {expandedId === product.id && (
@@ -335,30 +351,58 @@ export const UnifiedPage = () => {
   // ─── Preparation section (К покупке) ─────────────────────────────────────
 
   const preparationContent = (
-    <SortableContext items={toPickItems.map(i => i.productId)} strategy={verticalListSortingStrategy}>
+    <SortableContext items={store.preparedItems.map(i => i.productId)} strategy={verticalListSortingStrategy}>
       <DroppableZone id="preparation" style={{ minHeight: 20 }}>
-        {toPickItems.length === 0 ? (
+        {store.preparedItems.length === 0 ? (
           <div className="empty-state small">
             <ClipboardList size={28} />
-            <p>Список к покупке пуст — перетащите товары из ассортимента</p>
+            <p>Список к покупке пуст — добавьте товары из ассортимента</p>
           </div>
         ) : (
-          toPickWithZone.map(({ productId, qty, inZone }) => {
-            const prod = store.products.find(p => p.id === productId);
+          store.preparedItems.map(item => {
+            const prod = store.products.find(p => p.id === item.productId);
             if (!prod) return null;
+
+            if (item.picked) {
+              return (
+                <div key={`ghost-prep-${prod.id}`} className="line-row row-ghost ghost-neutral">
+                  <span className="row-name static" style={{ flex: 1, padding: '4px 6px', fontWeight: 600 }}>{prod.name}</span>
+                  <span style={{ color: '#64748b', fontSize: '0.8rem', whiteSpace: 'nowrap' }}>{item.qty} {unitLabel(prod.unit)}</span>
+                  <span style={{ marginLeft: 4, color: '#64748b', fontSize: '0.8rem', width: 40, textAlign: 'right' }}>
+                    {formatPriceDisplay(prod.priceHistory) || '?'}
+                  </span>
+                  {toBuyExcludeMode ? (
+                    <button className="btn-icon" onClick={() => store.moveItem(prod.id, 'assortment')} title="Исключить">
+                      <ArrowUp size={18} />
+                    </button>
+                  ) : (
+                    <button className="btn-icon" onClick={() => store.moveItem(prod.id, 'unpicked')} title="Вернуть к покупкам" style={{ padding: 4 }}>
+                      <Check size={18} style={{ color: 'var(--color-success)', marginRight: 4 }} />
+                    </button>
+                  )}
+                </div>
+              );
+            }
+
+            const inZoneInfo = toPickWithZone.find(z => z.productId === prod.id);
+            const inZone = inZoneInfo ? inZoneInfo.inZone : false;
+
             return (
-              <SortableRow key={productId} id={productId} className={inZone ? 'zone-covered' : 'zone-out'}>
-                <InlineEdit value={prod.name} onChange={val => store.updateProduct(productId, { name: val })} autoFocus={prod.name === ''} />
-                <span style={{ color: '#64748b', fontSize: '0.8rem', whiteSpace: 'nowrap' }}>{qty} {unitLabel(prod.unit)}</span>
+              <SortableRow key={prod.id} id={prod.id} className={inZone ? 'zone-covered' : 'zone-out'}>
+                <InlineEdit value={prod.name} onChange={val => store.updateProduct(prod.id, { name: val })} autoFocus={prod.name === ''} />
+                <span style={{ color: '#64748b', fontSize: '0.8rem', whiteSpace: 'nowrap' }}>{item.qty} {unitLabel(prod.unit)}</span>
                 <span style={{ marginLeft: 4, color: '#64748b', fontSize: '0.8rem', width: 40, textAlign: 'right' }}>
-                  {prod.priceHistory[prod.priceHistory.length - 1] ?? '?'}
+                  {formatPriceDisplay(prod.priceHistory) || '?'}
                 </span>
-                <button className="btn-icon" style={{ marginLeft: 8, padding: 4 }} onClick={() => store.moveItem(productId, 'picked')} title="В корзину">
-                  <ArrowDown size={18} />
-                </button>
-                <button className="btn-icon" style={{ padding: 4 }} onClick={() => store.moveItem(productId, 'assortment')} title="В ассортимент">
-                  <ArrowUp size={18} />
-                </button>
+                {toBuyExcludeMode ? (
+                  <button className="btn-icon" style={{ marginLeft: 8, padding: 4 }} onClick={() => store.moveItem(prod.id, 'assortment')} title="Исключить">
+                    <ArrowUp size={18} />
+                  </button>
+                ) : (
+                  <button className="btn-icon" style={{ marginLeft: 8, padding: 4 }} onClick={() => store.moveItem(prod.id, 'picked')} title="В корзину">
+                    <ArrowDown size={18} />
+                  </button>
+                )}
               </SortableRow>
             );
           })
@@ -388,13 +432,19 @@ export const UnifiedPage = () => {
                 <div style={{ marginLeft: 12 }}>
                   <InlinePriceActual
                     actual={item.actualUnitPrice}
-                    estimated={item.estimatedUnitPrice}
+                    estimated={getMaxPrice(prod.priceHistory) ?? item.estimatedUnitPrice}
                     onChange={val => store.updatePreparedPrice(prod.id, val, true)}
                   />
                 </div>
-                <button className="btn-icon" style={{ marginLeft: 8, padding: 4 }} onClick={() => store.moveItem(item.productId, 'unpicked')} title="Вернуть в список">
-                  <ArrowUp size={18} />
-                </button>
+                {cartExcludeMode ? (
+                  <button className="btn-icon" style={{ marginLeft: 8, padding: 4 }} onClick={() => store.moveItem(item.productId, 'unpicked')} title="Достать из корзины">
+                    <ArrowUp size={18} />
+                  </button>
+                ) : (
+                 <button className="btn-icon" style={{ marginLeft: 8, padding: 4 }} onClick={() => store.moveItem(item.productId, 'unpicked')} title="Вернуть в список">
+                    <ArrowUp size={18} />
+                  </button>
+                )}
               </SortableRow>
             );
           })
@@ -432,6 +482,7 @@ export const UnifiedPage = () => {
                     <div key={item.productId} className="line-row">
                       <span className="row-name static" style={{ flex: 1 }}>{prod?.name || item.productName}</span>
                       <span style={{ color: '#64748b', fontSize: '0.9rem', marginRight: 8 }}>{item.qty} {unitLabel(item.unit)}</span>
+                      <span style={{ color: '#64748b', fontSize: '0.9rem', marginRight: 8 }}>{item.actualUnitPrice ?? item.estimatedUnitPrice ?? '?'}</span>
                       <span style={{ fontWeight: 500 }}>{item.total ?? (item.actualUnitPrice ? item.actualUnitPrice * item.qty : 0)} RSD</span>
                     </div>
                   );
@@ -487,7 +538,7 @@ export const UnifiedPage = () => {
               <ListPlus size={20} />
             </button>
             {store.preparedItems.length > 0 && (
-              <button className="btn-icon danger" title="Удалить список" onClick={() => store.deleteProducts(store.preparedItems.map(i => i.productId))}>
+              <button className={`btn-icon ${toBuyExcludeMode ? 'danger' : ''}`} title="Режим исключения" onClick={() => setToBuyExcludeMode(!toBuyExcludeMode)}>
                 <Trash2 size={16} />
               </button>
             )}
@@ -499,7 +550,13 @@ export const UnifiedPage = () => {
 
         {/* ── В корзине ────────────────────────────────────────────────── */}
         <section id="store" className="unified-section">
-          <SectionHeader title="В корзине" />
+          <SectionHeader title="В корзине">
+            {pickedItems.length > 0 && (
+              <button className={`btn-icon ${cartExcludeMode ? 'danger' : ''}`} title="Режим исключения" onClick={() => setCartExcludeMode(!cartExcludeMode)}>
+                <Trash2 size={16} />
+              </button>
+            )}
+          </SectionHeader>
           <div className="section-body">
             {storeContent}
             {pickedItems.length > 0 && (
