@@ -12,7 +12,7 @@ import { CSS } from '@dnd-kit/utilities';
 import {
   GripVertical, Trash2, Check, PackageOpen, RotateCcw, Plus,
   ArrowDown, ArrowUp, ShoppingBag, History, ClipboardList,
-  ListPlus, ListMinus, Settings
+  ListPlus, ListMinus, Settings, X
 } from 'lucide-react';
 import type { Unit } from '../../domain/types';
 
@@ -492,12 +492,18 @@ export const UnifiedPage = () => {
             <button className="btn-icon primary" onClick={handleAddProduct} title="Добавить товар">
               <Plus size={20} />
             </button>
-            <button className="btn-icon" onClick={() => { setBulkMode(!bulkMode); setSelectedIds(new Set()); }}>
-              <Trash2 size={20} />
-            </button>
-            {bulkMode && (
-              <button className="btn-icon danger" disabled={selectedIds.size === 0} onClick={confirmBulkDelete}>
-                <Check size={20} />
+            {bulkMode ? (
+              <>
+                <button className="btn-icon danger" disabled={selectedIds.size === 0} onClick={confirmBulkDelete} title="Подтвердить удаление">
+                  <Check size={20} />
+                </button>
+                <button className="btn-icon" onClick={() => { setBulkMode(false); setSelectedIds(new Set()); }} title="Отмена">
+                  <X size={20} />
+                </button>
+              </>
+            ) : (
+              <button className="btn-icon" onClick={() => { setBulkMode(true); setSelectedIds(new Set()); }} title="Удалить">
+                <Trash2 size={20} />
               </button>
             )}
           </SectionHeader>

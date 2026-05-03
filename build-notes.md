@@ -37,3 +37,4 @@
 - 2026w18-0.3 — Fix ghost rows dragging and assortment mode checkboxes
 - 2026w18-0.4 — Complete ghost items functionality refactor
 - 2026w18-0.5 — Fix row selected styling and naming
+- 2026w18-0.6 — Update selected row styling to greenish background and adjust Assortment header delete toggle

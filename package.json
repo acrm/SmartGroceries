@@ -1,7 +1,7 @@
 {
   "name": "smartgroceries",
   "private": true,
-  "version": "2026w18-0.5",
+  "version": "2026w18-0.6",
   "type": "module",
   "scripts": {
     "dev": "vite",

@@ -140,10 +140,9 @@
 }
 
 .row-selected {
-  outline: 2px solid var(--color-success);
-  outline-offset: -1px;
+  background-color: var(--color-bg-in-zone, #e8f7ef);
+  border-color: var(--color-border-in-zone, #7ec89a);
   border-radius: 4px;
-  background: var(--color-bg);
 }
 
 .item-settings-panel {
