@@ -35,3 +35,4 @@
 - 2026w18-0.1 — Change dev server port to 4444
 - 2026w18-0.2 — Update prices visualization and items selections exclusions
 - 2026w18-0.3 — Fix ghost rows dragging and assortment mode checkboxes
+- 2026w18-0.4 — Complete ghost items functionality refactor

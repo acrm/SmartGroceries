@@ -232,32 +232,18 @@ export const UnifiedPage = () => {
         ) : (
           store.products.map(product => {
             const isGhost = store.preparedItems.some(i => i.productId === product.id);
+            const inZone = inZoneIds.has(product.id);
+            const overBudget = overBudgetIds.has(product.id);
+            
+            let rowClass = '';
             if (isGhost) {
-              const inZone = inZoneIds.has(product.id);
-              const overBudget = overBudgetIds.has(product.id);
               const ghostClass = inZone ? 'ghost-in-zone' : overBudget ? 'ghost-over-budget' : 'ghost-neutral';
-              return (
-                 <React.Fragment key={`ghost-${product.id}`}>
-                  <SortableRow id={product.id} className={`row-ghost ${ghostClass}`}>
-                    <InlineEdit
-                      value={product.name}
-                      onChange={val => store.updateProduct(product.id, { name: val })}
-                      autoFocus={product.name === ''}
-                    />
-                    <span style={{ marginLeft: 4, color: '#64748b', fontSize: '0.8rem', width: 40, textAlign: 'right' }}>
-                      {formatPriceDisplay(product.priceHistory) || '?'}
-                    </span>
-                    <button className="btn-icon" onClick={() => store.moveItem(product.id, 'assortment')} title="Вернуть в ассортимент" style={{ padding: 4 }}>
-                      <Check size={18} style={{ color: 'var(--color-success)', marginRight: 4 }} />
-                    </button>
-                  </SortableRow>
-                </React.Fragment>
-              );
+              rowClass = `row-ghost ${ghostClass}`;
             }
 
             return (
               <React.Fragment key={product.id}>
-                <SortableRow id={product.id}>
+                <SortableRow id={product.id} className={rowClass}>
                   <InlineEdit
                     value={product.name}
                     onChange={val => store.updateProduct(product.id, { name: val })}
@@ -284,6 +270,10 @@ export const UnifiedPage = () => {
                       }}
                       style={{ margin: '0 8px', transform: 'scale(1.2)' }}
                     />
+                  ) : isGhost ? (
+                    <button className="btn-icon" onClick={() => store.moveItem(product.id, 'assortment')} title="Вернуть в ассортимент" style={{ padding: 4 }}>
+                      <Check size={18} style={{ color: 'var(--color-success)', marginRight: 4 }} />
+                    </button>
                   ) : (
                     <button className="btn-icon" onClick={() => store.moveItem(product.id, 'prepared')} title="К покупке">
                       <ArrowDown size={18} />
@@ -371,32 +361,13 @@ export const UnifiedPage = () => {
             const prod = store.products.find(p => p.id === item.productId);
             if (!prod) return null;
 
-            if (item.picked) {
-              return (
-                <SortableRow key={`ghost-prep-${prod.id}`} id={prod.id} className="row-ghost ghost-neutral">
-                  <InlineEdit value={prod.name} onChange={val => store.updateProduct(prod.id, { name: val })} autoFocus={prod.name === ''} />
-                  <span style={{ color: '#64748b', fontSize: '0.8rem', whiteSpace: 'nowrap' }}>{item.qty} {unitLabel(prod.unit)}</span>
-                  <span style={{ marginLeft: 4, color: '#64748b', fontSize: '0.8rem', width: 40, textAlign: 'right' }}>
-                    {formatPriceDisplay(prod.priceHistory) || '?'}
-                  </span>
-                  {toBuyExcludeMode ? (
-                    <button className="btn-icon" onClick={() => store.moveItem(prod.id, 'assortment')} title="Исключить">
-                      <ArrowUp size={18} />
-                    </button>
-                  ) : (
-                    <button className="btn-icon" onClick={() => store.moveItem(prod.id, 'unpicked')} title="Вернуть к покупкам" style={{ padding: 4 }}>
-                      <Check size={18} style={{ color: 'var(--color-success)', marginRight: 4 }} />
-                    </button>
-                  )}
-                </SortableRow>
-              );
-            }
-
             const inZoneInfo = toPickWithZone.find(z => z.productId === prod.id);
             const inZone = inZoneInfo ? inZoneInfo.inZone : false;
+            
+            const rowClass = item.picked ? 'row-ghost ghost-neutral' : (inZone ? 'zone-covered' : 'zone-out');
 
             return (
-              <SortableRow key={prod.id} id={prod.id} className={inZone ? 'zone-covered' : 'zone-out'}>
+              <SortableRow key={prod.id} id={prod.id} className={rowClass}>
                 <InlineEdit value={prod.name} onChange={val => store.updateProduct(prod.id, { name: val })} autoFocus={prod.name === ''} />
                 <span style={{ color: '#64748b', fontSize: '0.8rem', whiteSpace: 'nowrap' }}>{item.qty} {unitLabel(prod.unit)}</span>
                 <span style={{ marginLeft: 4, color: '#64748b', fontSize: '0.8rem', width: 40, textAlign: 'right' }}>
@@ -405,6 +376,10 @@ export const UnifiedPage = () => {
                 {toBuyExcludeMode ? (
                   <button className="btn-icon" style={{ marginLeft: 8, padding: 4 }} onClick={() => store.moveItem(prod.id, 'assortment')} title="Исключить">
                     <ArrowUp size={18} />
+                  </button>
+                ) : item.picked ? (
+                  <button className="btn-icon" onClick={() => store.moveItem(prod.id, 'unpicked')} title="Вернуть к покупкам" style={{ marginLeft: 8, padding: 4 }}>
+                    <Check size={18} style={{ color: 'var(--color-success)', marginRight: 4 }} />
                   </button>
                 ) : (
                   <button className="btn-icon" style={{ marginLeft: 8, padding: 4 }} onClick={() => store.moveItem(prod.id, 'picked')} title="В корзину">
