@@ -338,24 +338,14 @@
   border-color: #f1a3a3;
 }
 
-.selected-dashed-covered {
-  border: 2px dashed #7ec89a !important;
-  background: transparent !important;
+.text-zone-covered,
+.text-zone-covered * {
+  color: #059669 !important;
 }
 
-.selected-dashed-out {
-  border: 2px dashed #f1a3a3 !important;
-  background: transparent !important;
-}
-
-.selected-dashed-covered-filled {
-  border: 2px dashed #7ec89a !important;
-  background: #e8f7ef !important;
-}
-
-.selected-dashed-out-filled {
-  border: 2px dashed #f1a3a3 !important;
-  background: #ffeaea !important;
+.text-zone-out,
+.text-zone-out * {
+  color: #dc2626 !important;
 }
 
 .budget-row {

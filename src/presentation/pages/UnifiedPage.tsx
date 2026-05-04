@@ -238,7 +238,7 @@ export const UnifiedPage = () => {
             if (isSelected) {
               const inZoneInfo = preparedWithZone.find(z => z.productId === product.id);
               const inZone = inZoneInfo ? inZoneInfo.inZone : true;
-              rowClass = inZone ? 'selected-dashed-covered' : 'selected-dashed-out';
+              rowClass = inZone ? 'text-zone-covered' : 'text-zone-out';
               textDec = 'line-through';
             }
 
@@ -370,7 +370,6 @@ export const UnifiedPage = () => {
             let textDec: any = 'none';
 
             if (item.picked) {
-              rowClass = inZone ? 'selected-dashed-covered' : 'selected-dashed-out';
               textDec = 'line-through';
             }
 
@@ -427,12 +426,8 @@ export const UnifiedPage = () => {
                     onChange={val => store.updatePreparedPrice(prod.id, val, true)}
                   />
                 </div>
-                {cartExcludeMode ? (
+                {cartExcludeMode && (
                   <button className="btn-icon" style={{ marginLeft: 8, padding: 4 }} onClick={() => store.moveItem(item.productId, 'unpicked')} title="Достать из корзины">
-                    <ArrowUp size={18} />
-                  </button>
-                ) : (
-                 <button className="btn-icon" style={{ marginLeft: 8, padding: 4 }} onClick={() => store.moveItem(item.productId, 'unpicked')} title="Вернуть в список">
                     <ArrowUp size={18} />
                   </button>
                 )}
