@@ -206,6 +206,34 @@
   font-weight: 600;
 }
 
+.border-dashed {
+  border: 2px dashed var(--color-border) !important;
+}
+
+.add-row-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  padding: 12px;
+  margin-top: 8px;
+  background: transparent;
+  border: 1px dashed var(--color-border);
+  border-radius: 8px;
+  color: var(--color-text-secondary);
+  font-size: 0.9rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.add-row-btn:hover {
+  background: var(--color-bg-in-zone, #e8f7ef);
+  border-color: var(--color-primary);
+  color: var(--color-primary-dark);
+}
+
 .counter-wrap {
   display: inline-flex;
   align-items: center;

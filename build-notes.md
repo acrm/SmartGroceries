@@ -41,3 +41,4 @@
 - 2026w18-0.7 — UI Polish: Assortment dashed borders and strikethrough, Preparation picked styling, inline prices
 - 2026w19-0.1 — UI: remove dashed borders, color text indicating budget zone, hide arrow up in cart
 - 2026w19-0.2 — UI: remove dashed borders, color text indicating budget zone, hide arrow up in cart
+- 2026w19-0.3 — Fix budget zones in cart, keep arrow box for correct layout, inline add buttons to bottom of lists, mark unplanned items natively

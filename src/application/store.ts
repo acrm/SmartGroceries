@@ -3,7 +3,7 @@ import type { AppState, Product } from '../domain/types';
 import { loadState, saveState } from '../infrastructure/storage';
 
 export interface ShoppingStore extends AppState {
-  addProduct: (product?: Partial<Product>) => void;
+  addProduct: (product?: Partial<Product>, targetList?: 'assortment' | 'prepared' | 'picked') => void;
   updateProduct: (id: string, updates: Partial<Product>) => void;
   deleteProducts: (ids: string[]) => void;
   setBudget: (val: number) => void;
@@ -17,6 +17,7 @@ export interface ShoppingStore extends AppState {
   undoDelete: () => void;
   completePurchases: () => void;
   restoreFromHistory: (historyId: string) => void;
+  approveUnplannedFromHistory: (sessionId: string) => void;
   prepareAll: () => void;
 }
 
@@ -26,7 +27,7 @@ export const useStore = create<ShoppingStore>((set) => ({
   ...loadState(),
   deletedBackup: null,
 
-  addProduct: (p) => set((state) => {
+  addProduct: (p, targetList = 'assortment') => set((state) => {
     const newProduct: Product = {
       id: generateId(),
       name: p?.name || '',
@@ -34,12 +35,29 @@ export const useStore = create<ShoppingStore>((set) => ({
       targetQty: p?.targetQty || 1,
       orderIndex: state.products.length,
       priceHistory: p?.priceHistory || [],
+      isUnplanned: targetList !== 'assortment',
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString()
     };
-    const next = { ...state, products: [...state.products, newProduct] };
-    saveState(next);
-    return next;
+    
+    let nextState = { ...state, products: [...state.products, newProduct] };
+    
+    if (targetList === 'prepared' || targetList === 'picked') {
+      const estimatedUnitPrice = newProduct.priceHistory.length > 0 ? Math.max(...newProduct.priceHistory) : null;
+      const preparedItem = {
+        id: generateId(),
+        productId: newProduct.id,
+        qty: newProduct.targetQty,
+        orderIndex: nextState.preparedItems.length,
+        estimatedUnitPrice,
+        actualUnitPrice: null,
+        picked: targetList === 'picked'
+      };
+      nextState.preparedItems = [...nextState.preparedItems, preparedItem];
+    }
+    
+    saveState(nextState);
+    return nextState;
   }),
 
   updateProduct: (id, updates) => set((state) => {
@@ -251,6 +269,22 @@ export const useStore = create<ShoppingStore>((set) => ({
     const next = { ...state, preparedItems: pItems.map((item, index) => ({ ...item, orderIndex: index })) };
     saveState(next);
     window.dispatchEvent(new CustomEvent('sg:scroll-to', { detail: 'preparation' }));
+    return next;
+  }),
+
+  approveUnplannedFromHistory: (sessionId) => set((state) => {
+    const session = state.history.find(h => h.id === sessionId);
+    if (!session) return state;
+
+    const newProducts = state.products.map(prod => {
+      if (session.items.some(i => i.productId === prod.id) && prod.isUnplanned) {
+        return { ...prod, isUnplanned: false };
+      }
+      return prod;
+    });
+
+    const next = { ...state, products: newProducts };
+    saveState(next);
     return next;
   }),
 

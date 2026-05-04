@@ -159,10 +159,6 @@ export const UnifiedPage = () => {
 
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 8 } }));
 
-  const handleAddProduct = () => {
-    store.addProduct({ name: '', targetQty: 1, unit: 'pieces', priceHistory: [] });
-  };
-
   // Derived
   const assortment = store.products.filter(p => !store.preparedItems.some(i => i.productId === p.id));
   const toPickItems = store.preparedItems.filter(i => !i.picked);
@@ -177,7 +173,6 @@ export const UnifiedPage = () => {
     if (inZone) totalRem -= cost;
     return { ...item, inZone };
   });
-  const toPickWithZone = preparedWithZone.filter(i => !i.picked);
 
   // ─── DnD logic ──────────────────────────────────────────────────────────────
 
@@ -227,18 +222,18 @@ export const UnifiedPage = () => {
           <div className="empty-state small">
             <PackageOpen size={28} />
             <p>Ассортимент пуст</p>
-            <button className="btn btn-primary" onClick={handleAddProduct}>Добавить товар</button>
+            <button className="btn btn-primary" onClick={() => store.addProduct(undefined, 'assortment')}>Добавить товар</button>
           </div>
         ) : (
           store.products.map(product => {
             const pItem = store.preparedItems.find(i => i.productId === product.id);
             const isSelected = !!pItem;
-            let rowClass = '';
+            let rowClass = product.isUnplanned ? 'border-dashed' : '';
             let textDec: any = 'none';
             if (isSelected) {
               const inZoneInfo = preparedWithZone.find(z => z.productId === product.id);
               const inZone = inZoneInfo ? inZoneInfo.inZone : true;
-              rowClass = inZone ? 'text-zone-covered' : 'text-zone-out';
+              rowClass += inZone ? ' text-zone-covered' : ' text-zone-out';
               textDec = 'line-through';
             }
 
@@ -344,6 +339,9 @@ export const UnifiedPage = () => {
             );
           })
         )}
+        <button className="add-row-btn" onClick={() => store.addProduct(undefined, 'assortment')}>
+          <Plus size={18} /> Добавить товар
+        </button>
       </DroppableZone>
     </SortableContext>
   );
@@ -367,6 +365,7 @@ export const UnifiedPage = () => {
             const inZone = inZoneInfo ? inZoneInfo.inZone : false;
             
             let rowClass = inZone ? 'zone-covered' : 'zone-out';
+            if (prod.isUnplanned) rowClass += ' border-dashed';
             let textDec: any = 'none';
 
             if (item.picked) {
@@ -397,6 +396,9 @@ export const UnifiedPage = () => {
             );
           })
         )}
+        <button className="add-row-btn" onClick={() => store.addProduct(undefined, 'prepared')}>
+          <Plus size={18} /> Добавить товар
+        </button>
       </DroppableZone>
     </SortableContext>
   );
@@ -415,8 +417,12 @@ export const UnifiedPage = () => {
           pickedItems.map(item => {
             const prod = store.products.find(p => p.id === item.productId);
             if (!prod) return null;
+            const inZoneInfo = preparedWithZone.find(z => z.productId === prod.id);
+            const inZone = inZoneInfo ? inZoneInfo.inZone : false;
+            let rowClass = inZone ? 'zone-covered' : 'zone-out';
+            if (prod.isUnplanned) rowClass += ' border-dashed';
             return (
-              <SortableRow key={item.productId} id={item.productId} className="zone-covered">
+              <SortableRow key={item.productId} id={item.productId} className={rowClass}>
                 <InlineEdit value={prod.name} onChange={val => store.updateProduct(prod.id, { name: val })} autoFocus={prod.name === ''} />
                 <span style={{ color: '#64748b', fontSize: '0.8rem', whiteSpace: 'nowrap' }}>{item.qty} {unitLabel(prod.unit)}</span>
                 <div style={{ marginLeft: 12 }}>
@@ -426,15 +432,21 @@ export const UnifiedPage = () => {
                     onChange={val => store.updatePreparedPrice(prod.id, val, true)}
                   />
                 </div>
-                {cartExcludeMode && (
-                  <button className="btn-icon" style={{ marginLeft: 8, padding: 4 }} onClick={() => store.moveItem(item.productId, 'unpicked')} title="Достать из корзины">
-                    <ArrowUp size={18} />
-                  </button>
-                )}
+                <button
+                  className="btn-icon"
+                  style={{ marginLeft: 8, padding: 4, visibility: cartExcludeMode ? 'visible' : 'hidden' }}
+                  onClick={() => store.moveItem(item.productId, 'unpicked')}
+                  title="Достать из корзины"
+                >
+                  <ArrowUp size={18} />
+                </button>
               </SortableRow>
             );
           })
         )}
+        <button className="add-row-btn" onClick={() => store.addProduct(undefined, 'picked')}>
+          <Plus size={18} /> Добавить товар
+        </button>
       </DroppableZone>
     </SortableContext>
   );
@@ -453,10 +465,19 @@ export const UnifiedPage = () => {
           const date = new Date(trip.completedAt).toLocaleDateString('ru-RU', {
             day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit',
           });
+          const hasUnplanned = trip.items.some(i => {
+            const p = store.products.find(prod => prod.id === i.productId);
+            return p?.isUnplanned;
+          });
           return (
             <section key={trip.id} className="history-card" style={{ marginBottom: 12 }}>
               <div className="panel-toolbar" style={{ marginBottom: 8 }}>
                 <h3 className="panel-title" style={{ fontSize: '0.9rem' }}>{date}</h3>
+                {hasUnplanned && (
+                  <button className="btn-icon" title="Сохранить новые в ассортимент" onClick={() => store.approveUnplannedFromHistory(trip.id)} style={{ marginRight: 8 }}>
+                    <Plus size={18} />
+                  </button>
+                )}
                 <button className="btn-icon" title="Восстановить в список" onClick={() => store.restoreFromHistory(trip.id)}>
                   <RotateCcw size={18} />
                 </button>
@@ -500,9 +521,6 @@ export const UnifiedPage = () => {
         {/* ── Ассортимент ───────────────────────────────────────────────── */}
         <section id="catalog" className="unified-section">
           <SectionHeader title="Ассортимент">
-            <button className="btn-icon primary" onClick={handleAddProduct} title="Добавить товар">
-              <Plus size={20} />
-            </button>
             {bulkMode ? (
               <>
                 <button className="btn-icon danger" disabled={selectedIds.size === 0} onClick={confirmBulkDelete} title="Подтвердить удаление">

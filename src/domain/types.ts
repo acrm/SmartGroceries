@@ -8,6 +8,7 @@ export interface Product {
   targetQty: number;
   orderIndex: number;
   priceHistory: number[];
+  isUnplanned?: boolean;
   createdAt: string;
   updatedAt: string;
 }
