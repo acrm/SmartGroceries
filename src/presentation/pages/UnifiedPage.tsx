@@ -95,7 +95,8 @@ const InlinePriceActual = ({
     if (!editing) setVal((actual ?? estimated ?? 0).toString());
   }, [actual, estimated, editing]);
 
-  const currentVisible = actual ?? estimated ?? '?';
+  const hasPrice = (actual ?? estimated ?? 0) > 0;
+  const currentVisible = hasPrice ? (actual ?? estimated) : '?';
 
   if (editing) {
     return (
@@ -250,7 +251,8 @@ export const UnifiedPage = () => {
             if (isSelected) {
               const inZoneInfo = preparedWithZone.find(z => z.productId === product.id);
               const inZone = inZoneInfo ? inZoneInfo.inZone : true;
-              rowClass += inZone ? ' text-zone-covered' : ' text-zone-out';
+              const hasPrice = (pItem?.actualUnitPrice ?? pItem?.estimatedUnitPrice ?? 0) > 0;
+              rowClass += hasPrice ? (inZone ? ' text-zone-covered' : ' text-zone-out') : ' text-zone-unknown';
               textDec = 'line-through';
             }
 
@@ -381,7 +383,8 @@ export const UnifiedPage = () => {
             const inZoneInfo = preparedWithZone.find(z => z.productId === prod.id);
             const inZone = inZoneInfo ? inZoneInfo.inZone : false;
             
-            let rowClass = inZone ? 'zone-covered' : 'zone-out';
+            const hasPrice = (item.actualUnitPrice ?? item.estimatedUnitPrice ?? 0) > 0;
+            let rowClass = hasPrice ? (inZone ? 'zone-covered' : 'zone-out') : 'zone-unknown';
             if (prod.isUnplanned) rowClass += ' border-dashed';
             let textDec: any = 'none';
 
@@ -436,7 +439,8 @@ export const UnifiedPage = () => {
             if (!prod) return null;
             const inZoneInfo = pickedWithZone.find(z => z.productId === prod.id);
             const inZone = inZoneInfo ? inZoneInfo.inZone : false;
-            let rowClass = inZone ? 'zone-covered' : 'zone-out';
+            const hasPrice = (item.actualUnitPrice ?? item.estimatedUnitPrice ?? 0) > 0;
+            let rowClass = hasPrice ? (inZone ? 'zone-covered' : 'zone-out') : 'zone-unknown';
             if (prod.isUnplanned) rowClass += ' border-dashed';
             return (
               <SortableRow key={item.productId} id={item.productId} className={rowClass}>
@@ -487,10 +491,11 @@ export const UnifiedPage = () => {
             return p?.isUnplanned;
           });
           return (
-            <section key={trip.id} className="history-card" style={{ marginBottom: 12 }}>
-              <div className="panel-toolbar" style={{ marginBottom: 8 }}>
-                <h3 className="panel-title" style={{ fontSize: '0.9rem' }}>{date}</h3>
-                <button className="btn-icon" title="Восстановить в список" onClick={() => store.restoreFromHistory(trip.id)}>
+            <React.Fragment key={trip.id}>
+              <section className="history-card" style={{ marginBottom: 12 }}>
+                <div className="panel-toolbar" style={{ marginBottom: 8 }}>
+                  <h3 className="panel-title" style={{ fontSize: '0.9rem' }}>{date}</h3>
+                  <button className="btn-icon" title="Восстановить в список" onClick={() => store.restoreFromHistory(trip.id)}>
                   <RotateCcw size={18} />
                 </button>
               </div>
@@ -499,7 +504,7 @@ export const UnifiedPage = () => {
                   const prod = store.products.find(p => p.id === item.productId);
                   return (
                     <div key={item.productId} className="line-row">
-                      <span className="row-name static" style={{ flex: 1 }}>{prod?.name || item.productName} {prod?.isUnplanned && <span style={{ color: '#eab308' }} title="Незапланированная покупка">🆕</span>}</span>
+                      <span className="row-name static" style={{ flex: 1 }}>{prod?.name || item.productName} {prod?.isUnplanned && <span style={{ fontSize: '1.2em' }} title="Незапланированная покупка">🌟</span>}</span>
                       <span style={{ color: '#64748b', fontSize: '0.9rem', marginRight: 8 }}>{item.qty} {unitLabel(item.unit)}</span>
                       <span style={{ color: '#64748b', fontSize: '0.9rem', marginRight: 8 }}>{item.actualUnitPrice ?? item.estimatedUnitPrice ?? '?'}</span>
                       <span style={{ fontWeight: 500 }}>{item.total ?? (item.actualUnitPrice ? item.actualUnitPrice * item.qty : 0)} RSD</span>
@@ -507,21 +512,20 @@ export const UnifiedPage = () => {
                   );
                 })}
               </div>
-              <div style={{ marginTop: 12, display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid #e2e8f0', paddingTop: 8 }}>
-                <div>
-                  {hasUnplanned && (
-                    <button className="btn btn-secondary" style={{ fontSize: '0.85rem', padding: '4px 8px' }} onClick={() => store.approveUnplannedFromHistory(trip.id)}>
-                       Добавить новые из чека в Ассортимент
-                    </button>
-                  )}
-                </div>
-                <div style={{ fontWeight: 'bold' }}>
-                  Итого: {trip.items.reduce((sum, i) => sum + i.total, 0)} RSD
-                </div>
+              <div style={{ marginTop: 12, textAlign: 'right', fontWeight: 'bold', borderTop: '1px solid #e2e8f0', paddingTop: 8 }}>
+                Итого: {trip.items.reduce((sum, i) => sum + i.total, 0)} RSD
               </div>
             </section>
-          );
-        })
+            {hasUnplanned && (
+              <div style={{ marginBottom: 16 }}>
+                 <button className="btn btn-secondary" style={{ width: '100%', padding: '12px' }} onClick={() => store.approveUnplannedFromHistory(trip.id)}>
+                    Добавить новые из чека в Ассортимент
+                 </button>
+              </div>
+            )}
+          </React.Fragment>
+        );
+      })
       )}
     </>
   );

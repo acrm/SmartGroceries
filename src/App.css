@@ -366,9 +366,19 @@
   border-color: #f1a3a3;
 }
 
+.zone-unknown {
+  background: #fef9c3;
+  border-color: #fde047;
+}
+
 .text-zone-covered,
 .text-zone-covered * {
   color: #059669 !important;
+}
+
+.text-zone-unknown,
+.text-zone-unknown * {
+  color: #ca8a04 !important;
 }
 
 .text-zone-out,
