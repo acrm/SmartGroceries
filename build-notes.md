@@ -45,3 +45,4 @@
 - 2026w19-0.4 — Fix budget evaluation for specific positions, add text updates across UI items, separate zones for ToBuy and Cart, inline history buttons updated
 - 2026w19-0.5 — Fix budget evaluation, list synchronization with useEffect, inline history buttons updated
 - 2026w19-0.6 — Change new emoji to larger star, extract add-new button out of receipt, format missing prices as yellow box with question mark
+- 2026w19-0.7 — Add star emoji to history add button, tighten layout near receipt, add detailed stats to list headers

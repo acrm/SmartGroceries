@@ -517,9 +517,9 @@ export const UnifiedPage = () => {
               </div>
             </section>
             {hasUnplanned && (
-              <div style={{ marginBottom: 16 }}>
+              <div style={{ marginBottom: 16, marginTop: '-8px' }}>
                  <button className="btn btn-secondary" style={{ width: '100%', padding: '12px' }} onClick={() => store.approveUnplannedFromHistory(trip.id)}>
-                    Добавить новые из чека в Ассортимент
+                    <span style={{ fontSize: '1.2em', marginRight: 8 }}>🌟</span> Добавить новые из чека в Ассортимент
                  </button>
               </div>
             )}
@@ -529,6 +529,35 @@ export const UnifiedPage = () => {
       )}
     </>
   );
+
+  // ─── Stats hooks ────────────────────────────────────────────────────────
+  
+  const catalogStats = store.products.reduce((acc, p) => { 
+    const price = getMaxPrice(p.priceHistory) || 0; 
+    return { 
+      count: acc.count + 1, 
+      sum: acc.sum + (price * p.targetQty), 
+      noPrice: acc.noPrice + (price === 0 ? 1 : 0) 
+    }; 
+  }, {count: 0, sum: 0, noPrice: 0});
+
+  const toPickStats = toPickItems.reduce((acc, i) => {
+    const price = i.actualUnitPrice ?? i.estimatedUnitPrice ?? 0;
+    return {
+      count: acc.count + 1,
+      sum: acc.sum + (price * i.qty),
+      noPrice: acc.noPrice + (price === 0 ? 1 : 0)
+    };
+  }, {count: 0, sum: 0, noPrice: 0});
+
+  const pickedStats = pickedItems.reduce((acc, i) => {
+    const price = i.actualUnitPrice ?? i.estimatedUnitPrice ?? 0;
+    return {
+      count: acc.count + 1,
+      sum: acc.sum + (price * i.qty),
+      noPrice: acc.noPrice + (price === 0 ? 1 : 0)
+    };
+  }, {count: 0, sum: 0, noPrice: 0});
 
   // ─── Render ───────────────────────────────────────────────────────────────
 
@@ -545,7 +574,14 @@ export const UnifiedPage = () => {
       >
         {/* ── Ассортимент ───────────────────────────────────────────────── */}
         <section id="catalog" className="unified-section">
-          <SectionHeader title="Ассортимент">
+          <SectionHeader title={
+            <div style={{ display: 'flex', flexDirection: 'column' }}>
+              <span>Ассортимент</span>
+              <span style={{ fontSize: '0.75rem', color: '#64748b', fontWeight: 'normal' }}>
+                {catalogStats.count} поз. | {catalogStats.sum} RSD {catalogStats.noPrice > 0 ? `| ${catalogStats.noPrice} без цены` : ''}
+              </span>
+            </div>
+          }>
             {bulkMode ? (
               <>
                 <button className="btn-icon danger" disabled={selectedIds.size === 0} onClick={confirmBulkDelete} title="Подтвердить удаление">
@@ -568,7 +604,14 @@ export const UnifiedPage = () => {
 
         {/* ── К покупке ────────────────────────────────────────────────── */}
         <section id="preparation" className="unified-section">
-          <SectionHeader title="К покупке">
+          <SectionHeader title={
+            <div style={{ display: 'flex', flexDirection: 'column' }}>
+              <span>К покупке</span>
+              <span style={{ fontSize: '0.75rem', color: '#64748b', fontWeight: 'normal' }}>
+                {toPickStats.count} поз. | {toPickStats.sum} RSD {toPickStats.noPrice > 0 ? `| ${toPickStats.noPrice} без цены` : ''}
+              </span>
+            </div>
+          }>
             <button className="btn-icon primary" title="Добавить весь ассортимент" onClick={() => store.prepareAll()}>
               <ListPlus size={20} />
             </button>
@@ -585,7 +628,14 @@ export const UnifiedPage = () => {
 
         {/* ── В корзине ────────────────────────────────────────────────── */}
         <section id="store" className="unified-section">
-          <SectionHeader title="В корзине">
+          <SectionHeader title={
+            <div style={{ display: 'flex', flexDirection: 'column' }}>
+              <span>В корзине</span>
+              <span style={{ fontSize: '0.75rem', color: '#64748b', fontWeight: 'normal' }}>
+                {pickedStats.count} поз. | {pickedStats.sum} RSD {pickedStats.noPrice > 0 ? `| ${pickedStats.noPrice} без цены` : ''}
+              </span>
+            </div>
+          }>
             {pickedItems.length > 0 && (
               <button className={`btn-icon ${cartExcludeMode ? 'danger' : ''}`} title="Режим исключения" onClick={() => setCartExcludeMode(!cartExcludeMode)}>
                 <ListMinus size={16} />
