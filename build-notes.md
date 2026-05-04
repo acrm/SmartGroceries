@@ -42,3 +42,5 @@
 - 2026w19-0.1 — UI: remove dashed borders, color text indicating budget zone, hide arrow up in cart
 - 2026w19-0.2 — UI: remove dashed borders, color text indicating budget zone, hide arrow up in cart
 - 2026w19-0.3 — Fix budget zones in cart, keep arrow box for correct layout, inline add buttons to bottom of lists, mark unplanned items natively
+- 2026w19-0.4 — Fix budget evaluation for specific positions, add text updates across UI items, separate zones for ToBuy and Cart, inline history buttons updated
+- 2026w19-0.5 — Fix budget evaluation, list synchronization with useEffect, inline history buttons updated
